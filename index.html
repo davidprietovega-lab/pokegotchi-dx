@@ -22,7 +22,6 @@
       --accent-2: #38bdf8;
       --warn: #f59e0b;
       --danger: #ef4444;
-      --purple: #a855f7;
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body {
@@ -128,7 +127,7 @@
     .hud-label { font-size: 0.68rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
     .hud-val { font-size: 0.92rem; font-weight: 800; margin-top: 2px; }
     .arena {
-      background: linear-gradient(180deg, #182844 0%, #0e1729 68%, #13221c 100%);
+      background: linear-gradient(180deg, #1a2d4c 0%, #0f1b30 66%, #13261d 100%);
       border: 1px solid var(--border);
       border-radius: 18px;
       padding: 12px;
@@ -177,17 +176,22 @@
       25% { transform: translateX(-5px); }
       75% { transform: translateX(5px); }
     }
+    @keyframes idleBob {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-3px); }
+    }
     .fighter-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 6px; }
     .fighter-name { font-weight: 800; font-size: 0.88rem; }
     .fighter-meta { font-size: 0.72rem; color: var(--muted); }
     .sprite-stage {
-      height: 82px;
+      height: 86px;
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 6px;
+      gap: 4px;
       cursor: pointer;
       user-select: none;
+      animation: idleBob 1.9s ease-in-out infinite;
     }
     .bar-wrap { display: flex; flex-direction: column; gap: 4px; }
     .bar-row { display: flex; justify-content: space-between; font-size: 0.7rem; color: var(--muted); }
@@ -313,6 +317,16 @@
     .stat-cell strong { display: block; font-size: 0.88rem; margin-top: 2px; }
     .hint { font-size: 0.74rem; color: var(--muted); line-height: 1.4; }
     .row-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .dropzone {
+      border: 1.5px dashed rgba(56,189,248,0.45);
+      background: rgba(15,23,42,0.75);
+      border-radius: 14px;
+      padding: 12px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
   </style>
 </head>
 <body>
@@ -320,7 +334,7 @@
   <header class="topbar">
     <div class="brand">
       <span class="brand-title">PokéGotchi DX</span>
-      <span class="ver-pill" id="ver-pill">v1.7.0</span>
+      <span class="ver-pill" id="ver-pill">v1.10.0</span>
     </div>
     <div class="top-actions">
       <button id="mode-toggle" class="btn-auto-on">⚡ AUTO: ON</button>
@@ -330,10 +344,10 @@
 
   <div id="update-banner" class="banner">
     <div>
-      <strong>¡Nueva versión lista!</strong>
-      <div class="hint" id="update-desc">Hay cambios disponibles en la app.</div>
+      <strong>¡Paquete listo para aplicar!</strong>
+      <div class="hint" id="update-desc">Hay una actualización pendiente en la app.</div>
     </div>
-    <button id="banner-update-btn" class="btn-update">🔄 ACTUALIZAR AHORA</button>
+    <button id="banner-update-btn" class="btn-update">🔄 APLICAR AHORA</button>
   </div>
 
   <section class="hud-strip">
@@ -412,7 +426,7 @@
     <button class="tab-btn active" data-tab="team">👥 Equipo</button>
     <button class="tab-btn" data-tab="upgrades">⚡ Mejoras</button>
     <button class="tab-btn" data-tab="shop">🛒 Tienda</button>
-    <button class="tab-btn" data-tab="app">📲 App / PWA</button>
+    <button class="tab-btn" data-tab="app">📦 Instalador</button>
   </nav>
 
   <section class="panel" id="tab-content"></section>
@@ -420,15 +434,18 @@
   <div class="log-box" id="combat-log"></div>
 </div>
 
+<input type="file" id="pkg-file-input" accept=".json,.html,.htm,application/json,text/html" style="display:none;" />
+
 <div class="modal-backdrop" id="modal-backdrop">
   <div class="modal" id="modal-box"></div>
 </div>
 
 <script>
 (() => {
-  const APP_VERSION = "v1.7.0";
-  const BUILD_ID = "20261214.5";
-  const STORAGE_KEY = "pokegotchi_dx_save_v170";
+  const APP_VERSION = "v1.10.0";
+  const BUILD_ID = "20261214.10";
+  const STORAGE_KEY = "pokegotchi_dx_save_v1100";
+  const OVERRIDE_KEY = "pokegotchi_dx_patch_v1100";
 
   const TYPE_CHART = {
     Fuego: { Planta: 1.5, Agua: 0.7, Fuego: 0.75, Eléctrico: 1.0, Sombra: 1.0 },
@@ -457,7 +474,7 @@
 
   const SPECIES = [
     {
-      id: "ignisaur", name: "Ignisaur", type: "Fuego", color: "#fb7185",
+      id: "ignisaur", name: "Ignisaur", type: "Fuego", color: "#f97316", evolveTo: "pyrosaur", evolveLevel: 10,
       base: { hp: 56, atk: 64, def: 48, spatk: 62, spdef: 50, spd: 60 },
       moves: [
         { name: "Arañazo", cat: "Físico", type: "Fuego", power: 40 },
@@ -467,7 +484,27 @@
       ]
     },
     {
-      id: "verdsprout", name: "Verdsprout", type: "Planta", color: "#34d399",
+      id: "pyrosaur", name: "Pyrosaur", type: "Fuego", color: "#ea580c", evolveTo: "dracopyro", evolveLevel: 18,
+      base: { hp: 70, atk: 78, def: 60, spatk: 76, spdef: 64, spd: 74 },
+      moves: [
+        { name: "Colmillo Ígneo", cat: "Físico", type: "Fuego", power: 62 },
+        { name: "Lanzallamas", cat: "Especial", type: "Fuego", power: 72 },
+        { name: "Garra Dragón", cat: "Físico", type: "Sombra", power: 66 },
+        { name: "Rugido Solar", cat: "Estado", type: "Fuego", power: 0, buff: "spatk" }
+      ]
+    },
+    {
+      id: "dracopyro", name: "Dracopyro", type: "Fuego", color: "#dc2626", evolveTo: null, evolveLevel: null,
+      base: { hp: 84, atk: 94, def: 74, spatk: 92, spdef: 78, spd: 88 },
+      moves: [
+        { name: "Envite Ígneo", cat: "Físico", type: "Fuego", power: 82 },
+        { name: "Llamarada", cat: "Especial", type: "Fuego", power: 88 },
+        { name: "Rayo Meteoro", cat: "Especial", type: "Eléctrico", power: 78 },
+        { name: "Danza Llama", cat: "Estado", type: "Fuego", power: 0, buff: "spd" }
+      ]
+    },
+    {
+      id: "verdsprout", name: "Verdsprout", type: "Planta", color: "#22c55e", evolveTo: "floravine", evolveLevel: 10,
       base: { hp: 62, atk: 52, def: 58, spatk: 60, spdef: 58, spd: 48 },
       moves: [
         { name: "Látigo Cepa", cat: "Físico", type: "Planta", power: 45 },
@@ -477,7 +514,27 @@
       ]
     },
     {
-      id: "aquafin", name: "Aquafin", type: "Agua", color: "#38bdf8",
+      id: "floravine", name: "Floravine", type: "Planta", color: "#16a34a", evolveTo: "silvaking", evolveLevel: 18,
+      base: { hp: 76, atk: 66, def: 72, spatk: 75, spdef: 72, spd: 60 },
+      moves: [
+        { name: "Hoja Afilada", cat: "Físico", type: "Planta", power: 64 },
+        { name: "Energibola", cat: "Especial", type: "Planta", power: 72 },
+        { name: "Brote Veneno", cat: "Especial", type: "Sombra", power: 62 },
+        { name: "Aroma Floral", cat: "Estado", type: "Planta", power: 0, heal: 0.3 }
+      ]
+    },
+    {
+      id: "silvaking", name: "Silvaking", type: "Planta", color: "#15803d", evolveTo: null, evolveLevel: null,
+      base: { hp: 92, atk: 80, def: 88, spatk: 90, spdef: 86, spd: 74 },
+      moves: [
+        { name: "Tormenta Floral", cat: "Especial", type: "Planta", power: 86 },
+        { name: "Látigo Raíz", cat: "Físico", type: "Planta", power: 80 },
+        { name: "Pulso Natural", cat: "Especial", type: "Agua", power: 76 },
+        { name: "Escudo Corteza", cat: "Estado", type: "Planta", power: 0, buff: "def" }
+      ]
+    },
+    {
+      id: "aquafin", name: "Aquafin", type: "Agua", color: "#0ea5e9", evolveTo: "tidalking", evolveLevel: 10,
       base: { hp: 60, atk: 54, def: 55, spatk: 64, spdef: 58, spd: 54 },
       moves: [
         { name: "Pistola Agua", cat: "Especial", type: "Agua", power: 46 },
@@ -487,7 +544,27 @@
       ]
     },
     {
-      id: "voltix", name: "Voltix", type: "Eléctrico", color: "#facc15",
+      id: "tidalking", name: "Tidalking", type: "Agua", color: "#0284c7", evolveTo: "leviathor", evolveLevel: 18,
+      base: { hp: 74, atk: 68, def: 68, spatk: 78, spdef: 72, spd: 68 },
+      moves: [
+        { name: "Cascada", cat: "Físico", type: "Agua", power: 66 },
+        { name: "Surf", cat: "Especial", type: "Agua", power: 74 },
+        { name: "Chispa Marina", cat: "Especial", type: "Eléctrico", power: 62 },
+        { name: "Marea Alta", cat: "Estado", type: "Agua", power: 0, buff: "spatk" }
+      ]
+    },
+    {
+      id: "leviathor", name: "Leviathor", type: "Agua", color: "#0369a1", evolveTo: null, evolveLevel: null,
+      base: { hp: 90, atk: 84, def: 82, spatk: 94, spdef: 86, spd: 82 },
+      moves: [
+        { name: "Hidrobomba", cat: "Especial", type: "Agua", power: 88 },
+        { name: "Acua Cola", cat: "Físico", type: "Agua", power: 82 },
+        { name: "Rayo Abisal", cat: "Especial", type: "Sombra", power: 78 },
+        { name: "Corriente Vital", cat: "Estado", type: "Agua", power: 0, heal: 0.28 }
+      ]
+    },
+    {
+      id: "voltix", name: "Voltix", type: "Eléctrico", color: "#eab308", evolveTo: "thundercat", evolveLevel: 11,
       base: { hp: 52, atk: 58, def: 46, spatk: 66, spdef: 52, spd: 76 },
       moves: [
         { name: "Impactrueno", cat: "Especial", type: "Eléctrico", power: 48 },
@@ -497,7 +574,17 @@
       ]
     },
     {
-      id: "umbrakit", name: "Umbrakit", type: "Sombra", color: "#c084fc",
+      id: "thundercat", name: "Thundercat", type: "Eléctrico", color: "#ca8a04", evolveTo: null, evolveLevel: null,
+      base: { hp: 72, atk: 82, def: 64, spatk: 88, spdef: 70, spd: 96 },
+      moves: [
+        { name: "Trueno", cat: "Especial", type: "Eléctrico", power: 84 },
+        { name: "Placaje Eléctrico", cat: "Físico", type: "Eléctrico", power: 78 },
+        { name: "Zarpazo Rayo", cat: "Físico", type: "Sombra", power: 66 },
+        { name: "Sobrecarga", cat: "Estado", type: "Eléctrico", power: 0, buff: "spd" }
+      ]
+    },
+    {
+      id: "umbrakit", name: "Umbrakit", type: "Sombra", color: "#a855f7", evolveTo: "shadowfang", evolveLevel: 11,
       base: { hp: 58, atk: 66, def: 52, spatk: 62, spdef: 56, spd: 68 },
       moves: [
         { name: "Finta Umbría", cat: "Físico", type: "Sombra", power: 50 },
@@ -505,8 +592,159 @@
         { name: "Golpe Fantasma", cat: "Físico", type: "Sombra", power: 64 },
         { name: "Manto Nocturno", cat: "Estado", type: "Sombra", power: 0, buff: "spd" }
       ]
+    },
+    {
+      id: "shadowfang", name: "Shadowfang", type: "Sombra", color: "#7e22ce", evolveTo: null, evolveLevel: null,
+      base: { hp: 78, atk: 90, def: 70, spatk: 84, spdef: 74, spd: 90 },
+      moves: [
+        { name: "Pulso Umbrío", cat: "Especial", type: "Sombra", power: 82 },
+        { name: "Colmillo Nocturno", cat: "Físico", type: "Sombra", power: 80 },
+        { name: "Chispa Eclipse", cat: "Especial", type: "Fuego", power: 70 },
+        { name: "Aura Lunar", cat: "Estado", type: "Sombra", power: 0, buff: "atk" }
+      ]
+    },
+    {
+      id: "crystaleon", name: "Crystaleon", type: "Eléctrico", color: "#38bdf8", evolveTo: null, evolveLevel: null,
+      base: { hp: 82, atk: 76, def: 80, spatk: 92, spdef: 88, spd: 86 },
+      moves: [
+        { name: "Rayo Prisma", cat: "Especial", type: "Eléctrico", power: 82 },
+        { name: "Ola Cristal", cat: "Especial", type: "Agua", power: 78 },
+        { name: "Corte Estelar", cat: "Físico", type: "Sombra", power: 74 },
+        { name: "Pulso Áureo", cat: "Estado", type: "Eléctrico", power: 0, buff: "spatk" }
+      ]
     }
   ];
+
+  function renderSprite(speciesId, color, shiny = false) {
+    const filter = shiny ? "hue-rotate(115deg) saturate(1.45)" : "none";
+    const outline = "#1e1b2e";
+
+    if (speciesId === "ignisaur" || speciesId === "pyrosaur" || speciesId === "dracopyro") {
+      const scale = speciesId === "dracopyro" ? 1.08 : speciesId === "pyrosaur" ? 1.0 : 0.92;
+      const bodyFill = speciesId === "dracopyro" ? "#ef4444" : speciesId === "pyrosaur" ? "#f97316" : "#fb923c";
+      const wingSvg = speciesId === "dracopyro"
+        ? `<path d="M42 36 L64 20 L58 34 L67 32 L50 44 Z" fill="#b91c1c" stroke="${outline}" stroke-width="2.2" stroke-linejoin="round"/>`
+        : speciesId === "pyrosaur"
+        ? `<path d="M44 37 L57 27 L52 41 Z" fill="#ea580c" stroke="${outline}" stroke-width="2"/>`
+        : "";
+      const hornSvg = speciesId === "dracopyro"
+        ? `<path d="M27 14 L22 5 L32 13 Z" fill="#fef08a" stroke="${outline}" stroke-width="2"/>`
+        : "";
+      return `<svg width="76" height="76" viewBox="0 0 80 80" style="filter:${filter};transform:scale(${scale})">
+        <ellipse cx="42" cy="70" rx="22" ry="5" fill="rgba(0,0,0,0.35)"/>
+        ${wingSvg}
+        <path d="M52 54 Q68 47 64 32 Q59 39 55 36 Q59 24 52 16 Q44 27 48 39 Q43 36 42 44 Z" fill="#f97316" stroke="${outline}" stroke-width="2.5" stroke-linejoin="round"/>
+        <path d="M53 45 Q61 40 58 30 Q53 35 51 43 Z" fill="#fde047"/>
+        <path d="M27 52 L22 65 L32 65 L34 55 Z" fill="#ea580c" stroke="${outline}" stroke-width="2.5" stroke-linejoin="round"/>
+        <path d="M44 52 L41 65 L51 65 L51 54 Z" fill="#c2410c" stroke="${outline}" stroke-width="2.5" stroke-linejoin="round"/>
+        <path d="M25 36 C19 42 20 56 32 58 C44 60 53 53 51 41 C50 35 44 33 38 33 Z" fill="${bodyFill}" stroke="${outline}" stroke-width="2.6"/>
+        <path d="M26 42 C24 49 28 56 37 56 C42 56 44 50 42 43 C38 44 31 44 26 42 Z" fill="#fef08a" stroke="${outline}" stroke-width="1.8"/>
+        <path d="M26 43 L19 49 L24 52 L30 47 Z" fill="${bodyFill}" stroke="${outline}" stroke-width="2.2" stroke-linejoin="round"/>
+        <path d="M21 20 C21 12 33 10 41 15 C46 18 47 26 43 32 C38 36 25 35 21 28 Z" fill="${bodyFill}" stroke="${outline}" stroke-width="2.6"/>
+        ${hornSvg}
+        <ellipse cx="30" cy="22" rx="4.2" ry="5.2" fill="#0f172a"/>
+        <circle cx="28.7" cy="20.2" r="1.8" fill="#ffffff"/>
+        <path d="M21 27 Q26 30 31 27" fill="none" stroke="${outline}" stroke-width="2" stroke-linecap="round"/>
+      </svg>`;
+    }
+
+    if (speciesId === "verdsprout" || speciesId === "floravine" || speciesId === "silvaking") {
+      const scale = speciesId === "silvaking" ? 1.08 : speciesId === "floravine" ? 1.0 : 0.92;
+      const crownSvg = speciesId === "silvaking"
+        ? `<path d="M24 38 C22 20 35 12 46 15 C57 18 61 30 56 40 Z" fill="#15803d" stroke="${outline}" stroke-width="2.5"/>
+           <circle cx="36" cy="22" r="4.5" fill="#f472b6" stroke="${outline}" stroke-width="1.6"/>
+           <circle cx="48" cy="25" r="4" fill="#fbbf24" stroke="${outline}" stroke-width="1.6"/>`
+        : speciesId === "floravine"
+        ? `<path d="M25 40 C23 24 34 16 45 18 C55 20 58 31 54 40 Z" fill="#16a34a" stroke="${outline}" stroke-width="2.5"/>
+           <path d="M39 19 C34 9 23 9 20 15 C27 18 33 19 39 19 Z" fill="#4ade80" stroke="${outline}" stroke-width="2.2"/>`
+        : `<path d="M25 41 C23 26 34 18 44 20 C54 22 57 32 53 41 Z" fill="#16a34a" stroke="${outline}" stroke-width="2.5"/>
+           <path d="M40 21 C35 11 24 10 21 16 C28 19 34 21 40 21 Z" fill="#4ade80" stroke="${outline}" stroke-width="2.2"/>
+           <path d="M41 21 C47 10 58 11 60 17 C53 20 47 21 41 21 Z" fill="#4ade80" stroke="${outline}" stroke-width="2.2"/>`;
+      return `<svg width="76" height="76" viewBox="0 0 80 80" style="filter:${filter};transform:scale(${scale})">
+        <ellipse cx="40" cy="70" rx="23" ry="5" fill="rgba(0,0,0,0.35)"/>
+        <rect x="21" y="51" width="9" height="14" rx="4" fill="#15803d" stroke="${outline}" stroke-width="2.4"/>
+        <rect x="48" y="51" width="9" height="14" rx="4" fill="#15803d" stroke="${outline}" stroke-width="2.4"/>
+        <rect x="28" y="53" width="9" height="13" rx="4" fill="#16a34a" stroke="${outline}" stroke-width="2.4"/>
+        <rect x="41" y="53" width="9" height="13" rx="4" fill="#16a34a" stroke="${outline}" stroke-width="2.4"/>
+        <ellipse cx="40" cy="48" rx="21" ry="14" fill="${color}" stroke="${outline}" stroke-width="2.6"/>
+        ${crownSvg}
+        <circle cx="24" cy="41" r="11" fill="${color}" stroke="${outline}" stroke-width="2.5"/>
+        <path d="M18 32 L13 22 L23 30 Z" fill="#15803d" stroke="${outline}" stroke-width="2.2" stroke-linejoin="round"/>
+        <path d="M29 31 L33 21 L34 32 Z" fill="#15803d" stroke="${outline}" stroke-width="2.2" stroke-linejoin="round"/>
+        <ellipse cx="20" cy="40" rx="3.2" ry="4" fill="#991b1b"/>
+        <circle cx="19.2" cy="38.8" r="1.3" fill="#ffffff"/>
+        <path d="M15 45 Q19 48 23 45" fill="none" stroke="${outline}" stroke-width="2" stroke-linecap="round"/>
+      </svg>`;
+    }
+
+    if (speciesId === "aquafin" || speciesId === "tidalking" || speciesId === "leviathor") {
+      const scale = speciesId === "leviathor" ? 1.08 : speciesId === "tidalking" ? 1.0 : 0.92;
+      const finSvg = speciesId === "leviathor"
+        ? `<path d="M36 11 L40 2 L45 11 Z" fill="#38bdf8" stroke="${outline}" stroke-width="2"/>`
+        : "";
+      return `<svg width="76" height="76" viewBox="0 0 80 80" style="filter:${filter};transform:scale(${scale})">
+        <ellipse cx="40" cy="70" rx="21" ry="5" fill="rgba(0,0,0,0.35)"/>
+        <path d="M53 50 C66 50 71 39 62 33 C56 29 52 36 56 40 C59 42 61 39 59 37" fill="none" stroke="${color}" stroke-width="4.4" stroke-linecap="round"/>
+        <ellipse cx="29" cy="64" rx="8" ry="4.5" fill="#0369a1" stroke="${outline}" stroke-width="2.3"/>
+        <ellipse cx="48" cy="64" rx="8" ry="4.5" fill="#0369a1" stroke="${outline}" stroke-width="2.3"/>
+        <ellipse cx="40" cy="47" rx="16.5" ry="15" fill="${color}" stroke="${outline}" stroke-width="2.6"/>
+        <path d="M31 40 C28 48 32 58 41 58 C48 58 50 49 47 41 C43 43 36 43 31 40 Z" fill="#fef9c3" stroke="${outline}" stroke-width="1.8"/>
+        <path d="M26 42 L18 46 L23 50 L29 47 Z" fill="${color}" stroke="${outline}" stroke-width="2.2"/>
+        <path d="M53 42 L61 46 L56 50 L50 47 Z" fill="${color}" stroke="${outline}" stroke-width="2.2"/>
+        <circle cx="40" cy="25" r="15" fill="${color}" stroke="${outline}" stroke-width="2.6"/>
+        ${finSvg}
+        <ellipse cx="23" cy="22" rx="5.5" ry="9" transform="rotate(-18 23 22)" fill="#0284c7" stroke="${outline}" stroke-width="2.2"/>
+        <ellipse cx="57" cy="22" rx="5.5" ry="9" transform="rotate(18 57 22)" fill="#0284c7" stroke="${outline}" stroke-width="2.2"/>
+        <ellipse cx="34" cy="25" rx="3.4" ry="4.6" fill="#0f172a"/>
+        <circle cx="33.2" cy="23.4" r="1.4" fill="#ffffff"/>
+        <ellipse cx="46" cy="25" rx="3.4" ry="4.6" fill="#0f172a"/>
+        <circle cx="45.2" cy="23.4" r="1.4" fill="#ffffff"/>
+        <path d="M36 32 Q40 35 44 32" fill="none" stroke="${outline}" stroke-width="2" stroke-linecap="round"/>
+      </svg>`;
+    }
+
+    if (speciesId === "voltix" || speciesId === "thundercat" || speciesId === "crystaleon") {
+      const scale = speciesId === "thundercat" || speciesId === "crystaleon" ? 1.04 : 0.94;
+      const gemSvg = speciesId === "crystaleon"
+        ? `<polygon points="40,11 45,19 40,25 35,19" fill="#7dd3fc" stroke="${outline}" stroke-width="1.8"/>`
+        : "";
+      return `<svg width="76" height="76" viewBox="0 0 80 80" style="filter:${filter};transform:scale(${scale})">
+        <ellipse cx="40" cy="70" rx="20" ry="5" fill="rgba(0,0,0,0.35)"/>
+        <polygon points="52,52 65,42 58,40 70,26 53,35 58,38" fill="${color}" stroke="${outline}" stroke-width="2.3" stroke-linejoin="round"/>
+        <ellipse cx="30" cy="63" rx="6.5" ry="4" fill="#ca8a04" stroke="${outline}" stroke-width="2.2"/>
+        <ellipse cx="48" cy="63" rx="6.5" ry="4" fill="#ca8a04" stroke="${outline}" stroke-width="2.2"/>
+        <ellipse cx="40" cy="48" rx="14.5" ry="14" fill="${color}" stroke="${outline}" stroke-width="2.6"/>
+        <circle cx="38" cy="28" r="13.5" fill="${color}" stroke="${outline}" stroke-width="2.6"/>
+        ${gemSvg}
+        <path d="M29 18 L20 5 L34 15 Z" fill="${color}" stroke="${outline}" stroke-width="2.3" stroke-linejoin="round"/>
+        <path d="M46 18 L58 6 L50 16 Z" fill="${color}" stroke="${outline}" stroke-width="2.3" stroke-linejoin="round"/>
+        <circle cx="33" cy="26" r="3.2" fill="#0f172a"/>
+        <circle cx="32.2" cy="24.8" r="1.2" fill="#ffffff"/>
+        <circle cx="44" cy="26" r="3.2" fill="#0f172a"/>
+        <circle cx="43.2" cy="24.8" r="1.2" fill="#ffffff"/>
+        <path d="M35 32 Q37 34 38.5 32 Q40 34 42 32" fill="none" stroke="${outline}" stroke-width="1.9" stroke-linecap="round"/>
+      </svg>`;
+    }
+
+    const scale = speciesId === "shadowfang" ? 1.04 : 0.94;
+    return `<svg width="76" height="76" viewBox="0 0 80 80" style="filter:${filter};transform:scale(${scale})">
+      <ellipse cx="40" cy="70" rx="20" ry="5" fill="rgba(0,0,0,0.35)"/>
+      <path d="M51 52 C66 50 70 36 60 28 C54 24 49 32 53 38 C56 42 61 40 60 35" fill="#7e22ce" stroke="${outline}" stroke-width="2.4" stroke-linecap="round"/>
+      <circle cx="61" cy="33" r="5" fill="#fde047" stroke="${outline}" stroke-width="1.8"/>
+      <rect x="28" y="52" width="7.5" height="13" rx="3.5" fill="#6b21a8" stroke="${outline}" stroke-width="2.3"/>
+      <rect x="44" y="52" width="7.5" height="13" rx="3.5" fill="#6b21a8" stroke="${outline}" stroke-width="2.3"/>
+      <ellipse cx="40" cy="48" rx="14" ry="13.5" fill="${color}" stroke="${outline}" stroke-width="2.6"/>
+      <path d="M27 39 L31 44 L36 39 L40 44 L44 39 L49 44 L53 39" fill="none" stroke="#e9d5ff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="38" cy="28" r="13" fill="${color}" stroke="${outline}" stroke-width="2.6"/>
+      <path d="M28 19 L17 4 L34 15 Z" fill="${color}" stroke="${outline}" stroke-width="2.3" stroke-linejoin="round"/>
+      <path d="M46 19 L59 5 L50 16 Z" fill="${color}" stroke="${outline}" stroke-width="2.3" stroke-linejoin="round"/>
+      <ellipse cx="33" cy="27" rx="3.3" ry="4" fill="#ef4444" stroke="${outline}" stroke-width="1.5"/>
+      <circle cx="32.4" cy="25.8" r="1.2" fill="#ffffff"/>
+      <ellipse cx="44" cy="27" rx="3.3" ry="4" fill="#ef4444" stroke="${outline}" stroke-width="1.5"/>
+      <circle cx="43.4" cy="25.8" r="1.2" fill="#ffffff"/>
+      <path d="M36 33 Q38.5 35 41 33" fill="none" stroke="${outline}" stroke-width="1.9" stroke-linecap="round"/>
+    </svg>`;
+  }
 
   function calcStats(speciesId, level, natureName) {
     const sp = SPECIES.find(s => s.id === speciesId) || SPECIES[0];
@@ -540,6 +778,23 @@
       hp: stats.maxHp,
       stats
     };
+  }
+
+  function checkEvolution(pkmn) {
+    const sp = SPECIES.find(s => s.id === pkmn.speciesId);
+    if (!sp || !sp.evolveTo || !sp.evolveLevel) return;
+    if (pkmn.level >= sp.evolveLevel) {
+      const nextSp = SPECIES.find(s => s.id === sp.evolveTo);
+      if (!nextSp) return;
+      const prevName = pkmn.name;
+      pkmn.speciesId = nextSp.id;
+      pkmn.name = nextSp.name;
+      pkmn.type = nextSp.type;
+      const oldHp = pkmn.stats.maxHp;
+      pkmn.stats = calcStats(nextSp.id, pkmn.level, pkmn.nature);
+      pkmn.hp = Math.min(pkmn.stats.maxHp, pkmn.hp + Math.max(8, pkmn.stats.maxHp - oldHp));
+      pushLog(`🌟 ¡${prevName} evolucionó a ${nextSp.name} (Nv. ${pkmn.level})!`);
+    }
   }
 
   function defaultState() {
@@ -602,12 +857,63 @@
         state.team = [createPokemon("ignisaur", 5, false)];
       }
       state.team.forEach(p => {
+        const sp = SPECIES.find(s => s.id === p.speciesId) || SPECIES[0];
+        p.name = sp.name;
+        p.type = sp.type;
         p.stats = calcStats(p.speciesId, p.level, p.nature);
         p.hp = Math.min(p.stats.maxHp, Math.max(1, p.hp || p.stats.maxHp));
       });
     } catch (_) {
       state = defaultState();
     }
+  }
+
+  function applyInstallerPackageText(rawText, fileName = "paquete") {
+    const trimmed = (rawText || "").trim();
+    if (!trimmed) {
+      pushLog("⚠️ El archivo seleccionado está vacío.");
+      return;
+    }
+
+    // Caso 1: Archivo de paquete (.json) con bonus o especies/mejoras
+    if (trimmed.startsWith("{")) {
+      try {
+        const pkg = JSON.parse(trimmed);
+        localStorage.setItem(OVERRIDE_KEY, JSON.stringify(pkg));
+        if (typeof pkg.bonusCoins === "number" && pkg.bonusCoins > 0) state.coins += pkg.bonusCoins;
+        if (typeof pkg.bonusBalls === "number" && pkg.bonusBalls > 0) state.balls += pkg.bonusBalls;
+        if (Array.isArray(pkg.giftSpecies)) {
+          pkg.giftSpecies.forEach(id => {
+            const exists = SPECIES.some(s => s.id === id);
+            if (exists) state.team.push(createPokemon(id, Math.max(5, avgTeamLevel()), false));
+          });
+        }
+        pushLog(`📦 Instalador "${fileName}" aplicado directamente en la app.`);
+        saveGame();
+        renderAll();
+        return;
+      } catch (_) {
+        pushLog("⚠️ No se pudo leer el paquete JSON. Verifica que sea un instalador válido.");
+        return;
+      }
+    }
+
+    // Caso 2: Archivo HTML autónomo (.html) — guarda snapshot de partida y recarga con el nuevo HTML
+    saveGame();
+    const blob = new Blob([trimmed], { type: "text/html;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    pushLog(`📦 Instalador "${fileName}" cargado. Aplicando actualización...`);
+    window.location.href = url;
+  }
+
+  function handlePackageFile(file) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      applyInstallerPackageText(String(reader.result || ""), file.name);
+    };
+    reader.onerror = () => pushLog("❌ Error al leer el archivo instalador.");
+    reader.readAsText(file, "utf-8");
   }
 
   function avgTeamLevel() {
@@ -636,20 +942,6 @@
     };
   }
 
-  function renderSprite(speciesId, color, shiny = false) {
-    const filter = shiny ? "hue-rotate(95deg) saturate(1.4)" : "none";
-    return `<svg width="64" height="64" viewBox="0 0 64 64" style="filter:${filter}">
-      <ellipse cx="32" cy="54" rx="18" ry="5" fill="rgba(0,0,0,0.35)"/>
-      <circle cx="32" cy="34" r="18" fill="${color}" stroke="#0f172a" stroke-width="2.5"/>
-      <circle cx="26" cy="29" r="3.5" fill="#fff"/>
-      <circle cx="38" cy="29" r="3.5" fill="#fff"/>
-      <circle cx="26.5" cy="29.5" r="1.8" fill="#090d16"/>
-      <circle cx="38.5" cy="29.5" r="1.8" fill="#090d16"/>
-      <path d="M26 40 Q32 45 38 40" stroke="#0f172a" stroke-width="2.2" fill="none" stroke-linecap="round"/>
-      ${shiny ? '<text x="48" y="16" font-size="12">✨</text>' : ''}
-    </svg>`;
-  }
-
   function getActivePokemon() {
     return state.team[state.activeIndex] || state.team[0];
   }
@@ -663,7 +955,6 @@
   }
 
   function calcDamage(attacker, defender, move, isEnemy = false) {
-    const sp = SPECIES.find(s => s.speciesId === attacker.speciesId || s.id === attacker.speciesId) || SPECIES[0];
     const mult = (TYPE_CHART[move.type] && TYPE_CHART[move.type][defender.type]) || 1.0;
     const stab = move.type === attacker.type ? 1.2 : 1.0;
     const crit = Math.random() < (0.08 + (attacker.stats.spd >= 70 ? 0.05 : 0)) ? 1.45 : 1.0;
@@ -685,6 +976,7 @@
       pkmn.stats = calcStats(pkmn.speciesId, pkmn.level, pkmn.nature);
       pkmn.hp = Math.min(pkmn.stats.maxHp, pkmn.hp + Math.max(6, pkmn.stats.maxHp - oldHp));
       pushLog(`⬆️ ¡${pkmn.name} subió al nivel ${pkmn.level}!`);
+      checkEvolution(pkmn);
     }
   }
 
@@ -862,7 +1154,7 @@
     const duo = getDuoPokemon();
     const enemy = state.enemy;
     const sp = SPECIES.find(s => s.id === active.speciesId) || SPECIES[0];
-    const esp = enemy ? (SPECIES.find(s => s.id === enemy.speciesId) || SPECIES[0]) : SPECIES[1];
+    const esp = enemy ? (SPECIES.find(s => s.id === enemy.speciesId) || SPECIES[0]) : SPECIES[3];
 
     document.getElementById("revive-overlay").classList.toggle("show", state.recovering);
     document.getElementById("route-label").textContent = `Ruta ${state.route} · Oleada ${state.wave}/5${duo ? " · DÚO ACTIVO" : ""}`;
@@ -920,13 +1212,18 @@
 
       const list = document.getElementById("team-list");
       state.team.forEach((p, idx) => {
+        const sp = SPECIES.find(s => s.id === p.speciesId) || SPECIES[0];
         const card = document.createElement("div");
         card.className = "item-card";
         const isAct = idx === state.activeIndex;
         const isDuo = state.duoUnlocked && idx === state.duoIndex && !isAct;
-        card.innerHTML = `<div>
-          <div class="item-title">${p.name}${p.shiny ? " ✨" : ""} · Nv. ${p.level} ${isAct ? '<span class="ver-pill">LÍDER</span>' : isDuo ? '<span class="ver-pill">DÚO</span>' : ''}</div>
-          <div class="item-desc">${p.type} · ${p.nature} · Hab: ${p.ability.name} · PS ${p.hp}/${p.stats.maxHp}</div>
+        const evoHint = sp.evolveTo ? ` · Evol. Nv.${sp.evolveLevel}` : "";
+        card.innerHTML = `<div style="display:flex;align-items:center;gap:8px;min-width:0;">
+          <div style="width:48px;height:48px;display:flex;align-items:center;justify-content:center;flex-shrink:0;transform:scale(0.62);">${renderSprite(p.speciesId, sp.color, p.shiny)}</div>
+          <div>
+            <div class="item-title">${p.name}${p.shiny ? " ✨" : ""} · Nv. ${p.level} ${isAct ? '<span class="ver-pill">LÍDER</span>' : isDuo ? '<span class="ver-pill">DÚO</span>' : ''}</div>
+            <div class="item-desc">${p.type} · ${p.nature} · Hab: ${p.ability.name}${evoHint}</div>
+          </div>
         </div>
         <div class="row-actions">
           <button data-inspect="${idx}">📊</button>
@@ -1022,7 +1319,7 @@
             <button id="buy-heal">30 monedas</button>
           </div>
           <div class="item-card">
-            <div><div class="item-title">⭐ Caramelo Raro (+1 Nivel Líder)</div><div class="item-desc">Sube de nivel a tu Pokémon activo y recalcula estadísticas.</div></div>
+            <div><div class="item-title">⭐ Caramelo Raro (+1 Nivel Líder)</div><div class="item-desc">Sube de nivel y comprueba evolución al instante.</div></div>
             <button id="buy-candy">100 monedas</button>
           </div>
         </div>`;
@@ -1048,22 +1345,25 @@
         saveGame(); renderAll();
       });
     } else {
-      container.innerHTML = `<div class="item-title">Instalación Android (PWA) y Actualizaciones</div>
-        <div class="hint">Versión actual: <strong>${APP_VERSION}</strong> (Build ${BUILD_ID}). Para instalar como app nativa en Android desde el navegador, ábrela en una URL <strong>HTTPS</strong> real (por ejemplo GitHub Pages, Netlify o Vercel) y toca <strong>Instalar</strong> o el menú <strong>⋮ → Añadir a pantalla de inicio</strong>.</div>
+      container.innerHTML = `<div class="item-title">Instalador Directo en la App (${APP_VERSION})</div>
+        <div class="dropzone">
+          <div class="hint">Selecciona el archivo instalador descargado (<strong>.json</strong> o <strong>.html</strong>) para aplicarlo aquí sin tocar GitHub:</div>
+          <div class="row-actions" style="justify-content:center;">
+            <button id="pick-pkg-btn" class="btn-update">📂 SELECCIONAR INSTALADOR</button>
+            <button id="open-install-modal-btn" class="btn-install">📲 Instalar / Acceso Directo</button>
+          </div>
+        </div>
         <div class="row-actions">
-          <button id="open-install-modal-btn" class="btn-install">📲 Asistente de Instalación</button>
-          <button id="sim-update-btn" class="btn-update">🔄 Probar Aviso de Actualización</button>
           <button id="reset-save-btn">🗑️ Reiniciar Partida</button>
         </div>`;
 
-      document.getElementById("open-install-modal-btn").addEventListener("click", openInstallModal);
-      document.getElementById("sim-update-btn").addEventListener("click", () => {
-        state.updateAvailable = true;
-        document.getElementById("update-banner").classList.add("show");
-        pushLog("🔄 Se detectó una actualización disponible. Pulsa ACTUALIZAR AHORA.");
+      document.getElementById("pick-pkg-btn").addEventListener("click", () => {
+        document.getElementById("pkg-file-input").click();
       });
+      document.getElementById("open-install-modal-btn").addEventListener("click", openInstallModal);
       document.getElementById("reset-save-btn").addEventListener("click", () => {
         localStorage.removeItem(STORAGE_KEY);
+        localStorage.removeItem(OVERRIDE_KEY);
         state = defaultState();
         spawnEnemy();
         pushLog("🗑️ Partida reiniciada.");
@@ -1090,12 +1390,16 @@
   }
 
   function openPokemonModal(p) {
+    const sp = SPECIES.find(s => s.id === p.speciesId) || SPECIES[0];
+    const nextSp = sp.evolveTo ? SPECIES.find(s => s.id === sp.evolveTo) : null;
+    const evoText = nextSp ? ` · Próxima evolución: <strong>${nextSp.name}</strong> (Nv. ${sp.evolveLevel})` : " · Etapa evolutiva máxima";
     openModal(`
       <div class="modal-head">
         <strong>${p.name}${p.shiny ? " ✨" : ""} · Nv. ${p.level}</strong>
         <button data-close-modal>✕</button>
       </div>
-      <div class="hint">Tipo: <strong>${p.type}</strong> · Naturaleza: <strong>${p.nature}</strong> · Habilidad: <strong>${p.ability.name}</strong> (${p.ability.desc})</div>
+      <div style="display:flex;justify-content:center;">${renderSprite(p.speciesId, sp.color, p.shiny)}</div>
+      <div class="hint">Tipo: <strong>${p.type}</strong> · Naturaleza: <strong>${p.nature}</strong> · Habilidad: <strong>${p.ability.name}</strong> (${p.ability.desc})${evoText}</div>
       <div class="stats-grid">
         <div class="stat-cell">PS Máx<strong>${p.stats.maxHp}</strong></div>
         <div class="stat-cell">Ataque Fís.<strong>${p.stats.atk}</strong></div>
@@ -1111,22 +1415,23 @@
     const isBlob = window.location.protocol === "blob:";
     openModal(`
       <div class="modal-head">
-        <strong>📲 Instalar PokéGotchi DX en Android</strong>
+        <strong>📲 Instalar PokéGotchi DX</strong>
         <button data-close-modal>✕</button>
       </div>
-      ${isBlob ? `<div class="hint" style="color:#fbbf24;">⚠️ Estás en una vista previa temporal (<code>blob:</code>). En este tipo de enlace Android no instala PWAs ni abre nuevas pestañas con la URL <code>blob:</code>. Aloja los archivos en un servidor HTTPS (GitHub Pages, Netlify o Vercel) y abre la URL <code>https://...</code> en Chrome Android.</div>` : ""}
+      ${isBlob ? `<div class="hint" style="color:#fbbf24;">⚠️ Vista previa temporal (<code>blob:</code>): en el navegador del móvil usa el menú de opciones (⋮) → <strong>Añadir a pantalla de inicio</strong> / <strong>Instalar aplicación</strong> para crear el acceso directo.</div>` : ""}
       <div class="hint">
-        1. Abre la URL <strong>https://</strong> en <strong>Google Chrome</strong> para Android.<br/>
-        2. Toca el botón <strong>📲 INSTALAR</strong> o el menú <strong>⋮ (tres puntos) → Instalar aplicación / Añadir a pantalla de inicio</strong>.<br/>
-        3. Cuando publiquemos mejoras, el banner <strong>🔄 ACTUALIZAR AHORA</strong> aplicará la nueva versión.
+        También puedes cargar directamente un archivo instalador (<strong>.json</strong> o <strong>.html</strong>) desde la pestaña <strong>📦 Instalador</strong> sin pasar por GitHub.
       </div>
       <div class="row-actions">
         <button id="modal-trigger-install" class="btn-install">Instalar ahora</button>
-        <button id="modal-trigger-update" class="btn-update">🔄 ACTUALIZAR AHORA</button>
+        <button id="modal-pick-file" class="btn-update">📂 Cargar archivo instalador</button>
       </div>
     `);
     document.getElementById("modal-trigger-install").addEventListener("click", triggerInstall);
-    document.getElementById("modal-trigger-update").addEventListener("click", triggerUpdate);
+    document.getElementById("modal-pick-file").addEventListener("click", () => {
+      closeModal();
+      document.getElementById("pkg-file-input").click();
+    });
   }
 
   async function triggerInstall() {
@@ -1139,11 +1444,6 @@
       closeModal();
       return;
     }
-    if (window.location.protocol === "blob:") {
-      openInstallModal();
-      return;
-    }
-    pushLog("📲 Si no sale el cuadro automático, abre el menú ⋮ de Chrome y pulsa 'Instalar aplicación'.");
     openInstallModal();
   }
 
@@ -1155,10 +1455,6 @@
           if (r.waiting) r.waiting.postMessage({ type: "SKIP_WAITING" });
           await r.update();
         }
-      }
-      if ("caches" in window) {
-        const keys = await caches.keys();
-        await Promise.all(keys.map(k => caches.delete(k)));
       }
     } catch (_) {}
     window.location.reload();
@@ -1202,31 +1498,18 @@
       state.deferredPrompt = e;
       pushLog("📲 ¡App lista para instalarse en tu dispositivo!");
     });
-
-    if ("serviceWorker" in navigator && (window.location.protocol === "https:" || window.location.hostname === "localhost")) {
-      navigator.serviceWorker.register("./sw.js").then(reg => {
-        if (reg.waiting) {
-          state.updateAvailable = true;
-          document.getElementById("update-banner").classList.add("show");
-        }
-        reg.addEventListener("updatefound", () => {
-          const nw = reg.installing;
-          if (!nw) return;
-          nw.addEventListener("statechange", () => {
-            if (nw.state === "installed" && navigator.serviceWorker.controller) {
-              state.updateAvailable = true;
-              document.getElementById("update-banner").classList.add("show");
-            }
-          });
-        });
-      }).catch(() => {});
-    }
   }
 
   function init() {
     loadGame();
     if (!state.enemy) spawnEnemy();
     setupPwa();
+
+    document.getElementById("pkg-file-input").addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      handlePackageFile(file);
+      e.target.value = "";
+    });
 
     document.getElementById("mode-toggle").addEventListener("click", () => {
       state.autoBattle = !state.autoBattle;
@@ -1261,7 +1544,7 @@
       if (e.target.id === "modal-backdrop") closeModal();
     });
 
-    pushLog(`🚀 PokéGotchi DX ${APP_VERSION} iniciado. Auto-Batalla activa.`);
+    pushLog(`🚀 PokéGotchi DX ${APP_VERSION} listo (carga directa desde 📦 Instalador).`);
     renderAll();
     restartLoop();
   }

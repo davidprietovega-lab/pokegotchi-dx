@@ -1,7 +1,7 @@
 {
   "name": "PokéGotchi DX",
   "short_name": "PokéGotchi DX",
-  "description": "Auto-battler, captura y combate por turnos estilo RPG con estadísticas, naturalezas y habilidades.",
+  "description": "Auto-battler, captura y combate por turnos estilo RPG con 14 especies, evoluciones e instalador directo.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

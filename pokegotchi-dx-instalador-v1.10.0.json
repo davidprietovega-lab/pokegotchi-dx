@@ -1,0 +1,10 @@
+{
+  "packageId": "pokegotchi-dx-patch-v1.10.0",
+  "version": "v1.10.0",
+  "build": "20261214.10",
+  "title": "Paquete Instalador Directo PokéGotchi DX v1.10.0",
+  "bonusCoins": 150,
+  "bonusBalls": 10,
+  "giftSpecies": ["crystaleon"],
+  "notes": "Se aplica directamente desde la pestaña 📦 Instalador sin usar GitHub."
+}
