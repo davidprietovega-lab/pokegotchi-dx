@@ -1,0 +1,1284 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#10b981" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="PokéGotchi DX" />
+  <title>PokéGotchi DX — Auto-Battler & RPG</title>
+  <link rel="manifest" id="pwa-manifest" href="manifest.json" />
+  <style>
+    :root {
+      --bg: #070b14;
+      --panel: #111827;
+      --panel-2: #192338;
+      --border: rgba(255,255,255,0.09);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #10b981;
+      --accent-2: #38bdf8;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --purple: #a855f7;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top, #132038 0%, var(--bg) 62%);
+      color: var(--text);
+      min-height: 100dvh;
+      display: flex;
+      justify-content: center;
+    }
+    .app {
+      width: 100%;
+      max-width: 540px;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      padding: 10px 12px 24px;
+      gap: 10px;
+    }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 10px 12px;
+      position: sticky;
+      top: 8px;
+      z-index: 20;
+      backdrop-filter: blur(12px);
+    }
+    .brand { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .brand-title { font-weight: 800; font-size: 0.98rem; letter-spacing: -0.01em; white-space: nowrap; }
+    .ver-pill {
+      font-size: 0.7rem;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(56,189,248,0.16);
+      color: #7dd3fc;
+      border: 1px solid rgba(56,189,248,0.3);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .top-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    button {
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      border-radius: 11px;
+      padding: 8px 11px;
+      font-weight: 700;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: transform 0.08s ease, opacity 0.15s ease, background 0.15s ease;
+    }
+    button:active { transform: scale(0.97); }
+    .btn-install {
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: #04130d;
+      border-color: rgba(16,185,129,0.5);
+    }
+    .btn-update {
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #1b1102;
+      border-color: rgba(245,158,11,0.5);
+    }
+    .btn-auto-on {
+      background: rgba(16,185,129,0.18);
+      border-color: rgba(16,185,129,0.45);
+      color: #6ee7b7;
+    }
+    .btn-manual {
+      background: rgba(56,189,248,0.18);
+      border-color: rgba(56,189,248,0.45);
+      color: #7dd3fc;
+    }
+    .banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: rgba(245,158,11,0.14);
+      border: 1px solid rgba(245,158,11,0.4);
+      font-size: 0.82rem;
+    }
+    .banner.show { display: flex; }
+    .hud-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+    .hud-box {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 9px;
+    }
+    .hud-label { font-size: 0.68rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .hud-val { font-size: 0.92rem; font-weight: 800; margin-top: 2px; }
+    .arena {
+      background: linear-gradient(180deg, #182844 0%, #0e1729 68%, #13221c 100%);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 12px;
+      position: relative;
+      overflow: hidden;
+    }
+    .arena-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+    .route-pill {
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(15,23,42,0.72);
+      border: 1px solid var(--border);
+    }
+    .speed-group { display: flex; gap: 4px; }
+    .speed-btn { padding: 5px 8px; font-size: 0.74rem; border-radius: 8px; }
+    .speed-btn.active { background: var(--accent-2); color: #05131d; border-color: transparent; }
+    .combat-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      align-items: stretch;
+    }
+    .fighter-card {
+      background: rgba(11,17,30,0.72);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+      position: relative;
+    }
+    .fighter-card.hit { animation: shake 0.22s ease; }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-5px); }
+      75% { transform: translateX(5px); }
+    }
+    .fighter-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 6px; }
+    .fighter-name { font-weight: 800; font-size: 0.88rem; }
+    .fighter-meta { font-size: 0.72rem; color: var(--muted); }
+    .sprite-stage {
+      height: 82px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .bar-wrap { display: flex; flex-direction: column; gap: 4px; }
+    .bar-row { display: flex; justify-content: space-between; font-size: 0.7rem; color: var(--muted); }
+    .bar { height: 7px; border-radius: 999px; background: rgba(255,255,255,0.08); overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 999px; transition: width 0.2s ease; }
+    .hp-fill { background: linear-gradient(90deg, #10b981, #34d399); }
+    .hp-fill.low { background: linear-gradient(90deg, #ef4444, #f97316); }
+    .xp-fill { background: linear-gradient(90deg, #38bdf8, #818cf8); }
+    .revive-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(7,11,20,0.82);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 14px;
+      font-weight: 800;
+      color: #6ee7b7;
+      border-radius: 18px;
+      z-index: 5;
+    }
+    .revive-overlay.show { display: flex; }
+    .manual-moves {
+      margin-top: 10px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .move-btn {
+      text-align: left;
+      padding: 8px 10px;
+      border-radius: 11px;
+      background: rgba(15,23,42,0.85);
+      border: 1px solid var(--border);
+    }
+    .move-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .move-title { font-size: 0.8rem; font-weight: 800; display: flex; justify-content: space-between; }
+    .move-sub { font-size: 0.68rem; color: var(--muted); margin-top: 2px; }
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+    .tab-btn { padding: 9px 6px; font-size: 0.78rem; text-align: center; }
+    .tab-btn.active {
+      background: rgba(16,185,129,0.2);
+      border-color: rgba(16,185,129,0.5);
+      color: #6ee7b7;
+    }
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .cards-list { display: flex; flex-direction: column; gap: 8px; }
+    .item-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 10px 12px;
+    }
+    .item-title { font-weight: 800; font-size: 0.86rem; }
+    .item-desc { font-size: 0.74rem; color: var(--muted); margin-top: 2px; }
+    .log-box {
+      background: #090e1a;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 9px 10px;
+      font-size: 0.75rem;
+      color: #cbd5e1;
+      max-height: 118px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2,6,15,0.78);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 470px;
+      max-height: 86dvh;
+      overflow-y: auto;
+      background: var(--panel);
+      border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 18px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+    .stat-cell {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 7px 8px;
+      font-size: 0.75rem;
+    }
+    .stat-cell strong { display: block; font-size: 0.88rem; margin-top: 2px; }
+    .hint { font-size: 0.74rem; color: var(--muted); line-height: 1.4; }
+    .row-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  </style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-title">PokéGotchi DX</span>
+      <span class="ver-pill" id="ver-pill">v1.7.0</span>
+    </div>
+    <div class="top-actions">
+      <button id="mode-toggle" class="btn-auto-on">⚡ AUTO: ON</button>
+      <button id="install-btn" class="btn-install">📲 INSTALAR</button>
+    </div>
+  </header>
+
+  <div id="update-banner" class="banner">
+    <div>
+      <strong>¡Nueva versión lista!</strong>
+      <div class="hint" id="update-desc">Hay cambios disponibles en la app.</div>
+    </div>
+    <button id="banner-update-btn" class="btn-update">🔄 ACTUALIZAR AHORA</button>
+  </div>
+
+  <section class="hud-strip">
+    <div class="hud-box">
+      <div class="hud-label">Monedas</div>
+      <div class="hud-val" id="hud-coins">0</div>
+    </div>
+    <div class="hud-box">
+      <div class="hud-label">Pokéballs</div>
+      <div class="hud-val" id="hud-balls">5</div>
+    </div>
+    <div class="hud-box">
+      <div class="hud-label">Capturas</div>
+      <div class="hud-val" id="hud-caught">0</div>
+    </div>
+    <div class="hud-box">
+      <div class="hud-label">Modo</div>
+      <div class="hud-val" id="hud-mode">AUTO</div>
+    </div>
+  </section>
+
+  <section class="arena">
+    <div class="revive-overlay" id="revive-overlay">💖 ¡RECUPERANDO EQUIPO Y REANUDANDO AUTO-BATALLA!</div>
+    <div class="arena-top">
+      <div class="route-pill" id="route-label">Ruta 1 · Oleada 1/5</div>
+      <div class="speed-group">
+        <button class="speed-btn active" data-speed="1">1.0x</button>
+        <button class="speed-btn" data-speed="1.5">1.5x</button>
+        <button class="speed-btn" data-speed="2">2.0x</button>
+      </div>
+    </div>
+
+    <div class="combat-grid">
+      <div class="fighter-card" id="player-card">
+        <div>
+          <div class="fighter-header">
+            <div>
+              <div class="fighter-name" id="player-name">Ignisaur</div>
+              <div class="fighter-meta" id="player-meta">Nv. 5 · Fuego · Firme</div>
+            </div>
+            <button id="inspect-active-btn" style="padding:4px 7px;font-size:0.7rem;">📊</button>
+          </div>
+          <div class="sprite-stage" id="player-stage"></div>
+        </div>
+        <div class="bar-wrap">
+          <div class="bar-row"><span>PS</span><span id="player-hp-text">0/0</span></div>
+          <div class="bar"><div class="bar-fill hp-fill" id="player-hp-bar" style="width:100%"></div></div>
+          <div class="bar-row"><span>XP</span><span id="player-xp-text">0/0</span></div>
+          <div class="bar"><div class="bar-fill xp-fill" id="player-xp-bar" style="width:0%"></div></div>
+        </div>
+      </div>
+
+      <div class="fighter-card" id="enemy-card">
+        <div>
+          <div class="fighter-header">
+            <div>
+              <div class="fighter-name" id="enemy-name">Verdsprout</div>
+              <div class="fighter-meta" id="enemy-meta">Nv. 4 · Planta</div>
+            </div>
+            <span class="ver-pill" id="enemy-tag">SALVAJE</span>
+          </div>
+          <div class="sprite-stage" id="enemy-stage"></div>
+        </div>
+        <div class="bar-wrap">
+          <div class="bar-row"><span>PS Rival</span><span id="enemy-hp-text">0/0</span></div>
+          <div class="bar"><div class="bar-fill hp-fill" id="enemy-hp-bar" style="width:100%"></div></div>
+          <div class="bar-row"><span>Captura</span><span id="catch-chance-text">~45%</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="manual-moves" id="manual-moves"></div>
+  </section>
+
+  <nav class="tabs">
+    <button class="tab-btn active" data-tab="team">👥 Equipo</button>
+    <button class="tab-btn" data-tab="upgrades">⚡ Mejoras</button>
+    <button class="tab-btn" data-tab="shop">🛒 Tienda</button>
+    <button class="tab-btn" data-tab="app">📲 App / PWA</button>
+  </nav>
+
+  <section class="panel" id="tab-content"></section>
+
+  <div class="log-box" id="combat-log"></div>
+</div>
+
+<div class="modal-backdrop" id="modal-backdrop">
+  <div class="modal" id="modal-box"></div>
+</div>
+
+<script>
+(() => {
+  const APP_VERSION = "v1.7.0";
+  const BUILD_ID = "20261214.5";
+  const STORAGE_KEY = "pokegotchi_dx_save_v170";
+
+  const TYPE_CHART = {
+    Fuego: { Planta: 1.5, Agua: 0.7, Fuego: 0.75, Eléctrico: 1.0, Sombra: 1.0 },
+    Agua: { Fuego: 1.5, Planta: 0.7, Agua: 0.75, Eléctrico: 0.8, Sombra: 1.0 },
+    Planta: { Agua: 1.5, Fuego: 0.7, Planta: 0.75, Eléctrico: 1.0, Sombra: 1.0 },
+    Eléctrico: { Agua: 1.5, Planta: 0.8, Eléctrico: 0.75, Fuego: 1.0, Sombra: 1.0 },
+    Sombra: { Fuego: 1.2, Agua: 1.2, Planta: 1.2, Eléctrico: 1.2, Sombra: 1.35 }
+  };
+
+  const NATURES = [
+    { name: "Firme", plus: "atk", minus: "spatk" },
+    { name: "Modesta", plus: "spatk", minus: "atk" },
+    { name: "Alegre", plus: "spd", minus: "spatk" },
+    { name: "Osada", plus: "def", minus: "atk" },
+    { name: "Serena", plus: "spdef", minus: "atk" },
+    { name: "Activa", plus: "spd", minus: "def" }
+  ];
+
+  const ABILITIES = [
+    { name: "Mar Llamas", desc: "Potencia ataques de Fuego un 25% con menos del 40% de PS." },
+    { name: "Espesura", desc: "Potencia ataques de Planta un 25% con menos del 40% de PS." },
+    { name: "Torrente", desc: "Potencia ataques de Agua un 25% con menos del 40% de PS." },
+    { name: "Electricidad Estática", desc: "Aumenta la probabilidad de golpe crítico y velocidad." },
+    { name: "Levitación", desc: "Reduce en un 15% el daño físico recibido." }
+  ];
+
+  const SPECIES = [
+    {
+      id: "ignisaur", name: "Ignisaur", type: "Fuego", color: "#fb7185",
+      base: { hp: 56, atk: 64, def: 48, spatk: 62, spdef: 50, spd: 60 },
+      moves: [
+        { name: "Arañazo", cat: "Físico", type: "Fuego", power: 40 },
+        { name: "Ascuas", cat: "Especial", type: "Fuego", power: 52 },
+        { name: "Chispa Ígnea", cat: "Especial", type: "Eléctrico", power: 48 },
+        { name: "Afilar Garras", cat: "Estado", type: "Fuego", power: 0, buff: "atk" }
+      ]
+    },
+    {
+      id: "verdsprout", name: "Verdsprout", type: "Planta", color: "#34d399",
+      base: { hp: 62, atk: 52, def: 58, spatk: 60, spdef: 58, spd: 48 },
+      moves: [
+        { name: "Látigo Cepa", cat: "Físico", type: "Planta", power: 45 },
+        { name: "Hojas Navaja", cat: "Físico", type: "Planta", power: 55 },
+        { name: "Rayo Solar", cat: "Especial", type: "Planta", power: 64 },
+        { name: "Síntesis", cat: "Estado", type: "Planta", power: 0, heal: 0.25 }
+      ]
+    },
+    {
+      id: "aquafin", name: "Aquafin", type: "Agua", color: "#38bdf8",
+      base: { hp: 60, atk: 54, def: 55, spatk: 64, spdef: 58, spd: 54 },
+      moves: [
+        { name: "Pistola Agua", cat: "Especial", type: "Agua", power: 46 },
+        { name: "Hidropulso", cat: "Especial", type: "Agua", power: 58 },
+        { name: "Acua Jet", cat: "Físico", type: "Agua", power: 48 },
+        { name: "Refugio", cat: "Estado", type: "Agua", power: 0, buff: "def" }
+      ]
+    },
+    {
+      id: "voltix", name: "Voltix", type: "Eléctrico", color: "#facc15",
+      base: { hp: 52, atk: 58, def: 46, spatk: 66, spdef: 52, spd: 76 },
+      moves: [
+        { name: "Impactrueno", cat: "Especial", type: "Eléctrico", power: 48 },
+        { name: "Chispa Veloz", cat: "Físico", type: "Eléctrico", power: 54 },
+        { name: "Rayo", cat: "Especial", type: "Eléctrico", power: 65 },
+        { name: "Carga", cat: "Estado", type: "Eléctrico", power: 0, buff: "spatk" }
+      ]
+    },
+    {
+      id: "umbrakit", name: "Umbrakit", type: "Sombra", color: "#c084fc",
+      base: { hp: 58, atk: 66, def: 52, spatk: 62, spdef: 56, spd: 68 },
+      moves: [
+        { name: "Finta Umbría", cat: "Físico", type: "Sombra", power: 50 },
+        { name: "Bola Sombra", cat: "Especial", type: "Sombra", power: 60 },
+        { name: "Golpe Fantasma", cat: "Físico", type: "Sombra", power: 64 },
+        { name: "Manto Nocturno", cat: "Estado", type: "Sombra", power: 0, buff: "spd" }
+      ]
+    }
+  ];
+
+  function calcStats(speciesId, level, natureName) {
+    const sp = SPECIES.find(s => s.id === speciesId) || SPECIES[0];
+    const nat = NATURES.find(n => n.name === natureName) || NATURES[0];
+    const mod = (stat) => (nat.plus === stat ? 1.1 : nat.minus === stat ? 0.9 : 1.0);
+    const maxHp = Math.floor(((sp.base.hp * 2) * level) / 38) + 28 + level * 4;
+    const atk = Math.max(8, Math.floor((((sp.base.atk * 2) * level) / 45 + 10) * mod("atk")));
+    const def = Math.max(8, Math.floor((((sp.base.def * 2) * level) / 45 + 10) * mod("def")));
+    const spatk = Math.max(8, Math.floor((((sp.base.spatk * 2) * level) / 45 + 10) * mod("spatk")));
+    const spdef = Math.max(8, Math.floor((((sp.base.spdef * 2) * level) / 45 + 10) * mod("spdef")));
+    const spd = Math.max(8, Math.floor((((sp.base.spd * 2) * level) / 45 + 10) * mod("spd")));
+    return { maxHp, atk, def, spatk, spdef, spd };
+  }
+
+  function createPokemon(speciesId, level = 5, shiny = false) {
+    const sp = SPECIES.find(s => s.id === speciesId) || SPECIES[0];
+    const nature = NATURES[Math.floor(Math.random() * NATURES.length)].name;
+    const ability = ABILITIES[Math.floor(Math.random() * ABILITIES.length)];
+    const stats = calcStats(sp.id, level, nature);
+    return {
+      uid: `${sp.id}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      speciesId: sp.id,
+      name: sp.name,
+      type: sp.type,
+      level,
+      xp: 0,
+      nextXp: level * 26,
+      shiny,
+      nature,
+      ability,
+      hp: stats.maxHp,
+      stats
+    };
+  }
+
+  function defaultState() {
+    const starter = createPokemon("ignisaur", 5, false);
+    const second = createPokemon("aquafin", 4, false);
+    return {
+      version: APP_VERSION,
+      coins: 120,
+      balls: 6,
+      caughtCount: 1,
+      autoBattle: true,
+      speed: 1,
+      route: 1,
+      wave: 1,
+      activeTab: "team",
+      duoUnlocked: false,
+      autoCapture: true,
+      autoCatchFilter: "new_or_shiny",
+      autoBallSupply: false,
+      upgradeLevels: {
+        duo: 0,
+        radar: 0,
+        supply: 0,
+        training: 0
+      },
+      team: [starter, second],
+      activeIndex: 0,
+      duoIndex: 1,
+      enemy: null,
+      recovering: false,
+      deferredPrompt: null,
+      updateAvailable: false
+    };
+  }
+
+  let state = defaultState();
+  let logs = [];
+
+  function pushLog(msg) {
+    const time = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    logs.unshift(`[${time}] ${msg}`);
+    if (logs.length > 35) logs.pop();
+    renderLog();
+  }
+
+  function saveGame() {
+    try {
+      const serializable = { ...state, deferredPrompt: null };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(serializable));
+    } catch (_) {}
+  }
+
+  function loadGame() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      state = { ...defaultState(), ...parsed, deferredPrompt: null, recovering: false };
+      if (!Array.isArray(state.team) || state.team.length === 0) {
+        state.team = [createPokemon("ignisaur", 5, false)];
+      }
+      state.team.forEach(p => {
+        p.stats = calcStats(p.speciesId, p.level, p.nature);
+        p.hp = Math.min(p.stats.maxHp, Math.max(1, p.hp || p.stats.maxHp));
+      });
+    } catch (_) {
+      state = defaultState();
+    }
+  }
+
+  function avgTeamLevel() {
+    if (!state.team.length) return 5;
+    const sum = state.team.reduce((acc, p) => acc + p.level, 0);
+    return Math.max(1, Math.round(sum / state.team.length));
+  }
+
+  function spawnEnemy() {
+    const sp = SPECIES[Math.floor(Math.random() * SPECIES.length)];
+    const baseLv = avgTeamLevel() + Math.floor((state.route - 1) * 0.6) + (state.wave === 5 ? 1 : 0);
+    const delta = Math.floor(Math.random() * 3) - 1;
+    const lv = Math.max(1, baseLv + delta);
+    const shiny = Math.random() < 0.08;
+    const stats = calcStats(sp.id, lv, NATURES[Math.floor(Math.random() * NATURES.length)].name);
+    const hpMult = state.wave === 5 ? 1.25 : 1.0;
+    state.enemy = {
+      speciesId: sp.id,
+      name: sp.name,
+      type: sp.type,
+      level: lv,
+      shiny,
+      isBoss: state.wave === 5,
+      hp: Math.floor(stats.maxHp * hpMult),
+      stats: { ...stats, maxHp: Math.floor(stats.maxHp * hpMult) }
+    };
+  }
+
+  function renderSprite(speciesId, color, shiny = false) {
+    const filter = shiny ? "hue-rotate(95deg) saturate(1.4)" : "none";
+    return `<svg width="64" height="64" viewBox="0 0 64 64" style="filter:${filter}">
+      <ellipse cx="32" cy="54" rx="18" ry="5" fill="rgba(0,0,0,0.35)"/>
+      <circle cx="32" cy="34" r="18" fill="${color}" stroke="#0f172a" stroke-width="2.5"/>
+      <circle cx="26" cy="29" r="3.5" fill="#fff"/>
+      <circle cx="38" cy="29" r="3.5" fill="#fff"/>
+      <circle cx="26.5" cy="29.5" r="1.8" fill="#090d16"/>
+      <circle cx="38.5" cy="29.5" r="1.8" fill="#090d16"/>
+      <path d="M26 40 Q32 45 38 40" stroke="#0f172a" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+      ${shiny ? '<text x="48" y="16" font-size="12">✨</text>' : ''}
+    </svg>`;
+  }
+
+  function getActivePokemon() {
+    return state.team[state.activeIndex] || state.team[0];
+  }
+
+  function getDuoPokemon() {
+    if (!state.duoUnlocked || state.team.length < 2) return null;
+    if (state.duoIndex === state.activeIndex) {
+      return state.team.find((_, idx) => idx !== state.activeIndex) || null;
+    }
+    return state.team[state.duoIndex] || null;
+  }
+
+  function calcDamage(attacker, defender, move, isEnemy = false) {
+    const sp = SPECIES.find(s => s.speciesId === attacker.speciesId || s.id === attacker.speciesId) || SPECIES[0];
+    const mult = (TYPE_CHART[move.type] && TYPE_CHART[move.type][defender.type]) || 1.0;
+    const stab = move.type === attacker.type ? 1.2 : 1.0;
+    const crit = Math.random() < (0.08 + (attacker.stats.spd >= 70 ? 0.05 : 0)) ? 1.45 : 1.0;
+    const trainBonus = !isEnemy ? 1 + (state.upgradeLevels.training || 0) * 0.08 : 1.0;
+    const isSpecial = move.cat === "Especial";
+    const atkStat = isSpecial ? attacker.stats.spatk : attacker.stats.atk;
+    const defStat = isSpecial ? defender.stats.spdef : defender.stats.def;
+    const raw = ((((2 * attacker.level) / 5 + 2) * move.power * (atkStat / Math.max(1, defStat))) / 18 + 4) * mult * stab * crit * trainBonus;
+    return { dmg: Math.max(2, Math.round(raw)), mult, crit: crit > 1 };
+  }
+
+  function gainXp(pkmn, amount) {
+    pkmn.xp += amount;
+    while (pkmn.xp >= pkmn.nextXp) {
+      pkmn.xp -= pkmn.nextXp;
+      pkmn.level += 1;
+      pkmn.nextXp = pkmn.level * 26;
+      const oldHp = pkmn.stats.maxHp;
+      pkmn.stats = calcStats(pkmn.speciesId, pkmn.level, pkmn.nature);
+      pkmn.hp = Math.min(pkmn.stats.maxHp, pkmn.hp + Math.max(6, pkmn.stats.maxHp - oldHp));
+      pushLog(`⬆️ ¡${pkmn.name} subió al nivel ${pkmn.level}!`);
+    }
+  }
+
+  function shouldAutoCatch(enemy) {
+    if (!state.autoCapture || state.balls <= 0 || !enemy) return false;
+    const alreadyOwned = state.team.some(p => p.speciesId === enemy.speciesId);
+    if (state.autoCatchFilter === "shiny_only") return enemy.shiny;
+    if (state.autoCatchFilter === "all") return true;
+    return !alreadyOwned || enemy.shiny;
+  }
+
+  function attemptCatch(isAuto = false) {
+    const enemy = state.enemy;
+    if (!enemy || state.balls <= 0) return false;
+    state.balls -= 1;
+    if (state.autoBallSupply && state.balls === 0 && state.coins >= 40) {
+      state.coins -= 40;
+      state.balls += 5;
+      pushLog("🔄 Suministro Auto-Pokéballs: +5 Pokéballs por 40 monedas.");
+    }
+    const hpRatio = enemy.hp / Math.max(1, enemy.stats.maxHp);
+    const chance = Math.min(0.92, Math.max(0.2, (1.15 - hpRatio * 0.65) * 0.65));
+    if (Math.random() < chance) {
+      const captured = createPokemon(enemy.speciesId, enemy.level, enemy.shiny);
+      state.team.push(captured);
+      state.caughtCount += 1;
+      state.coins += 25;
+      pushLog(`🔴 ¡Capturaste a ${captured.name} (Nv. ${captured.level})${captured.shiny ? " ✨ SHINY" : ""}!${isAuto ? " [Auto]" : ""}`);
+      spawnEnemy();
+      saveGame();
+      renderAll();
+      return true;
+    } else {
+      pushLog(`💨 ${enemy.name} escapó de la Pokéball.`);
+      return false;
+    }
+  }
+
+  function performAttack(attacker, defender, move, attackerIsEnemy) {
+    if (!attacker || !defender || defender.hp <= 0) return;
+    if (move.cat === "Estado") {
+      if (move.heal) {
+        const healAmt = Math.max(4, Math.floor(attacker.stats.maxHp * move.heal));
+        attacker.hp = Math.min(attacker.stats.maxHp, attacker.hp + healAmt);
+        pushLog(`✨ ${attacker.name} usó ${move.name} y recuperó ${healAmt} PS.`);
+      } else if (move.buff) {
+        attacker.stats[move.buff] = Math.round(attacker.stats[move.buff] * 1.12);
+        pushLog(`📈 ${attacker.name} usó ${move.name} y subió ${move.buff.toUpperCase()}.`);
+      }
+      return;
+    }
+
+    const res = calcDamage(attacker, defender, move, attackerIsEnemy);
+    defender.hp = Math.max(0, defender.hp - res.dmg);
+    const cardId = attackerIsEnemy ? "player-card" : "enemy-card";
+    const el = document.getElementById(cardId);
+    if (el) {
+      el.classList.remove("hit");
+      void el.offsetWidth;
+      el.classList.add("hit");
+    }
+    const effText = res.mult > 1.1 ? " ¡Súper eficaz!" : res.mult < 0.9 ? " Poco eficaz..." : "";
+    const critText = res.crit ? " ¡Crítico!" : "";
+    pushLog(`${attackerIsEnemy ? "👾" : "⚔️"} ${attacker.name} usó ${move.name} (${res.dmg} daño)${critText}${effText}`);
+
+    if (!attackerIsEnemy && defender.hp <= 0) {
+      const rewardCoins = 18 + defender.level * 6 + (defender.isBoss ? 35 : 0);
+      const rewardXp = 16 + defender.level * 9 + (defender.isBoss ? 25 : 0);
+      state.coins += rewardCoins;
+      gainXp(getActivePokemon(), rewardXp);
+      const duo = getDuoPokemon();
+      if (duo) gainXp(duo, Math.max(6, Math.floor(rewardXp * 0.6)));
+      pushLog(`🏆 ¡${defender.name} derrotado! +${rewardCoins} monedas, +${rewardXp} XP.`);
+
+      if (state.wave < 5) {
+        state.wave += 1;
+      } else {
+        state.wave = 1;
+        state.route += 1;
+        pushLog(`🗺️ ¡Avanzas a la Ruta ${state.route}!`);
+      }
+      spawnEnemy();
+      saveGame();
+    } else if (!attackerIsEnemy && shouldAutoCatch(defender) && defender.hp <= defender.stats.maxHp * 0.45) {
+      attemptCatch(true);
+    } else if (attackerIsEnemy && defender.hp <= 0) {
+      handleTeamDefeated();
+    }
+  }
+
+  function handleTeamDefeated() {
+    if (state.recovering) return;
+    state.recovering = true;
+    state.autoBattle = true;
+    pushLog("💀 Tu Pokémon cayó... 💖 ¡Recuperando equipo y reanudando Auto-Batalla!");
+    renderArena();
+    setTimeout(() => {
+      state.team.forEach(p => {
+        p.stats = calcStats(p.speciesId, p.level, p.nature);
+        p.hp = p.stats.maxHp;
+      });
+      state.recovering = false;
+      state.autoBattle = true;
+      spawnEnemy();
+      saveGame();
+      renderAll();
+    }, 1200);
+  }
+
+  function tickCombat() {
+    try {
+      if (state.recovering) return;
+      if (!state.enemy) spawnEnemy();
+      const active = getActivePokemon();
+      const duo = getDuoPokemon();
+      const enemy = state.enemy;
+      if (!active || !enemy) return;
+
+      if (state.autoBattle) {
+        const sp = SPECIES.find(s => s.id === active.speciesId) || SPECIES[0];
+        const move = sp.moves[Math.floor(Math.random() * sp.moves.length)];
+        performAttack(active, enemy, move, false);
+
+        if (duo && state.enemy && state.enemy.hp > 0) {
+          const dsp = SPECIES.find(s => s.id === duo.speciesId) || SPECIES[0];
+          const dmove = dsp.moves[Math.floor(Math.random() * dsp.moves.length)];
+          performAttack(duo, state.enemy, dmove, false);
+        }
+
+        if (state.enemy && state.enemy.hp > 0) {
+          const esp = SPECIES.find(s => s.id === enemy.speciesId) || SPECIES[0];
+          const emove = esp.moves.filter(m => m.cat !== "Estado")[0] || esp.moves[0];
+          performAttack(enemy, active, emove, true);
+        }
+      }
+      renderArena();
+      renderHud();
+    } catch (_) {}
+  }
+
+  function manualUseMove(idx) {
+    if (state.recovering || !state.enemy) return;
+    const active = getActivePokemon();
+    const sp = SPECIES.find(s => s.id === active.speciesId) || SPECIES[0];
+    const move = sp.moves[idx];
+    if (!move) return;
+    performAttack(active, state.enemy, move, false);
+    if (state.enemy && state.enemy.hp > 0) {
+      const esp = SPECIES.find(s => s.id === state.enemy.speciesId) || SPECIES[0];
+      const emove = esp.moves.filter(m => m.cat !== "Estado")[0] || esp.moves[0];
+      performAttack(state.enemy, active, emove, true);
+    }
+    saveGame();
+    renderAll();
+  }
+
+  function renderHud() {
+    document.getElementById("hud-coins").textContent = state.coins;
+    document.getElementById("hud-balls").textContent = state.balls;
+    document.getElementById("hud-caught").textContent = state.caughtCount;
+    document.getElementById("hud-mode").textContent = state.autoBattle ? "AUTO" : "MANUAL";
+
+    const modeBtn = document.getElementById("mode-toggle");
+    if (state.autoBattle) {
+      modeBtn.textContent = "⚡ AUTO: ON";
+      modeBtn.className = "btn-auto-on";
+    } else {
+      modeBtn.textContent = "🎮 MANUAL";
+      modeBtn.className = "btn-manual";
+    }
+  }
+
+  function renderArena() {
+    const active = getActivePokemon();
+    const duo = getDuoPokemon();
+    const enemy = state.enemy;
+    const sp = SPECIES.find(s => s.id === active.speciesId) || SPECIES[0];
+    const esp = enemy ? (SPECIES.find(s => s.id === enemy.speciesId) || SPECIES[0]) : SPECIES[1];
+
+    document.getElementById("revive-overlay").classList.toggle("show", state.recovering);
+    document.getElementById("route-label").textContent = `Ruta ${state.route} · Oleada ${state.wave}/5${duo ? " · DÚO ACTIVO" : ""}`;
+
+    document.getElementById("player-name").textContent = `${active.name}${active.shiny ? " ✨" : ""}`;
+    document.getElementById("player-meta").textContent = `Nv. ${active.level} · ${active.type} · ${active.nature}`;
+    document.getElementById("player-stage").innerHTML =
+      renderSprite(active.speciesId, sp.color, active.shiny) +
+      (duo ? renderSprite(duo.speciesId, (SPECIES.find(x => x.id === duo.speciesId) || sp).color, duo.shiny) : "");
+
+    const hpPct = Math.max(0, Math.min(100, (active.hp / Math.max(1, active.stats.maxHp)) * 100));
+    const hpBar = document.getElementById("player-hp-bar");
+    hpBar.style.width = `${hpPct}%`;
+    hpBar.classList.toggle("low", hpPct < 35);
+    document.getElementById("player-hp-text").textContent = `${active.hp}/${active.stats.maxHp}`;
+
+    const xpPct = Math.max(0, Math.min(100, (active.xp / Math.max(1, active.nextXp)) * 100));
+    document.getElementById("player-xp-bar").style.width = `${xpPct}%`;
+    document.getElementById("player-xp-text").textContent = `${active.xp}/${active.nextXp}`;
+
+    if (enemy) {
+      document.getElementById("enemy-name").textContent = `${enemy.name}${enemy.shiny ? " ✨" : ""}`;
+      document.getElementById("enemy-meta").textContent = `Nv. ${enemy.level} · ${enemy.type}`;
+      document.getElementById("enemy-tag").textContent = enemy.isBoss ? "JEFE" : "SALVAJE";
+      document.getElementById("enemy-stage").innerHTML = renderSprite(enemy.speciesId, esp.color, enemy.shiny);
+      const ePct = Math.max(0, Math.min(100, (enemy.hp / Math.max(1, enemy.stats.maxHp)) * 100));
+      document.getElementById("enemy-hp-bar").style.width = `${ePct}%`;
+      document.getElementById("enemy-hp-text").textContent = `${enemy.hp}/${enemy.stats.maxHp}`;
+      const catchEst = Math.round(Math.min(92, Math.max(20, (1.15 - (enemy.hp / Math.max(1, enemy.stats.maxHp)) * 0.65) * 65)));
+      document.getElementById("catch-chance-text").textContent = `~${catchEst}%`;
+    }
+
+    const movesWrap = document.getElementById("manual-moves");
+    movesWrap.innerHTML = "";
+    sp.moves.forEach((m, idx) => {
+      const btn = document.createElement("button");
+      btn.className = "move-btn";
+      btn.disabled = state.autoBattle || state.recovering;
+      btn.innerHTML = `<div class="move-title"><span>${m.name}</span><span>${m.cat}</span></div><div class="move-sub">${m.type}${m.power ? ` · Pot. ${m.power}` : " · Apoyo"}</div>`;
+      btn.addEventListener("click", () => manualUseMove(idx));
+      movesWrap.appendChild(btn);
+    });
+  }
+
+  function renderTab() {
+    const container = document.getElementById("tab-content");
+    if (state.activeTab === "team") {
+      container.innerHTML = `<div class="item-title">Tu Equipo (${state.team.length}) · Auto-Captura: ${state.autoCapture ? "ACTIVA" : "OFF"}</div>
+        <div class="row-actions">
+          <button id="toggle-autocatch-btn">${state.autoCapture ? "🔴 Auto-Captura: ON" : "⚪ Auto-Captura: OFF"}</button>
+          <button id="cycle-filter-btn">Filtro: ${state.autoCatchFilter === "new_or_shiny" ? "Nuevos y Shiny" : state.autoCatchFilter === "shiny_only" ? "Solo Shiny" : "Todos"}</button>
+          <button id="manual-catch-btn">🎯 Lanzar Pokéball (${state.balls})</button>
+        </div>
+        <div class="cards-list" id="team-list"></div>`;
+
+      const list = document.getElementById("team-list");
+      state.team.forEach((p, idx) => {
+        const card = document.createElement("div");
+        card.className = "item-card";
+        const isAct = idx === state.activeIndex;
+        const isDuo = state.duoUnlocked && idx === state.duoIndex && !isAct;
+        card.innerHTML = `<div>
+          <div class="item-title">${p.name}${p.shiny ? " ✨" : ""} · Nv. ${p.level} ${isAct ? '<span class="ver-pill">LÍDER</span>' : isDuo ? '<span class="ver-pill">DÚO</span>' : ''}</div>
+          <div class="item-desc">${p.type} · ${p.nature} · Hab: ${p.ability.name} · PS ${p.hp}/${p.stats.maxHp}</div>
+        </div>
+        <div class="row-actions">
+          <button data-inspect="${idx}">📊</button>
+          <button data-leader="${idx}">${isAct ? "Activo" : "Líder"}</button>
+          ${state.duoUnlocked ? `<button data-duo="${idx}">${isDuo ? "Dúo" : "2º"}</button>` : ""}
+        </div>`;
+        list.appendChild(card);
+      });
+
+      list.querySelectorAll("[data-leader]").forEach(b => b.addEventListener("click", () => {
+        state.activeIndex = Number(b.dataset.leader);
+        saveGame(); renderAll();
+      }));
+      list.querySelectorAll("[data-duo]").forEach(b => b.addEventListener("click", () => {
+        state.duoIndex = Number(b.dataset.duo);
+        saveGame(); renderAll();
+      }));
+      list.querySelectorAll("[data-inspect]").forEach(b => b.addEventListener("click", () => {
+        openPokemonModal(state.team[Number(b.dataset.inspect)]);
+      }));
+      document.getElementById("toggle-autocatch-btn").addEventListener("click", () => {
+        state.autoCapture = !state.autoCapture;
+        saveGame(); renderTab();
+      });
+      document.getElementById("cycle-filter-btn").addEventListener("click", () => {
+        const order = ["new_or_shiny", "shiny_only", "all"];
+        state.autoCatchFilter = order[(order.indexOf(state.autoCatchFilter) + 1) % order.length];
+        saveGame(); renderTab();
+      });
+      document.getElementById("manual-catch-btn").addEventListener("click", () => {
+        attemptCatch(false);
+      });
+    } else if (state.activeTab === "upgrades") {
+      const duoCost = 180;
+      const trainLv = state.upgradeLevels.training || 0;
+      const trainCost = 90 + trainLv * 75;
+      container.innerHTML = `<div class="item-title">Mejoras del Sistema</div>
+        <div class="cards-list">
+          <div class="item-card">
+            <div>
+              <div class="item-title">👥 Combate Dúo (2 Pokémon a la vez)</div>
+              <div class="item-desc">${state.duoUnlocked ? "Desbloqueado: tu 2º Pokémon ataca en equipo." : "Despliega 2 Pokémon simultáneamente en combate."}</div>
+            </div>
+            <button id="buy-duo" ${state.duoUnlocked ? "disabled" : ""}>${state.duoUnlocked ? "Activo" : `${duoCost} monedas`}</button>
+          </div>
+          <div class="item-card">
+            <div>
+              <div class="item-title">🔄 Suministro Auto-Pokéballs</div>
+              <div class="item-desc">Compra +5 Pokéballs por 40 monedas al agotarse en auto-captura.</div>
+            </div>
+            <button id="toggle-supply">${state.autoBallSupply ? "ON" : "OFF"}</button>
+          </div>
+          <div class="item-card">
+            <div>
+              <div class="item-title">💪 Entrenamiento Táctico (Nv. ${trainLv})</div>
+              <div class="item-desc">+8% de daño total por nivel en tus ataques.</div>
+            </div>
+            <button id="buy-train">${trainCost} monedas</button>
+          </div>
+        </div>`;
+
+      const duoBtn = document.getElementById("buy-duo");
+      if (duoBtn && !state.duoUnlocked) {
+        duoBtn.addEventListener("click", () => {
+          if (state.coins < duoCost) return pushLog("⚠️ No tienes suficientes monedas para Combate Dúo.");
+          state.coins -= duoCost;
+          state.duoUnlocked = true;
+          state.duoIndex = state.team.length > 1 ? (state.activeIndex === 0 ? 1 : 0) : 0;
+          pushLog("👥 ¡Combate Dúo desbloqueado! 2 Pokémon luchan juntos.");
+          saveGame(); renderAll();
+        });
+      }
+      document.getElementById("toggle-supply").addEventListener("click", () => {
+        state.autoBallSupply = !state.autoBallSupply;
+        saveGame(); renderTab();
+      });
+      document.getElementById("buy-train").addEventListener("click", () => {
+        if (state.coins < trainCost) return pushLog("⚠️ Monedas insuficientes para Entrenamiento.");
+        state.coins -= trainCost;
+        state.upgradeLevels.training = trainLv + 1;
+        pushLog(`💪 Entrenamiento Táctico subió a nivel ${trainLv + 1}.`);
+        saveGame(); renderAll();
+      });
+    } else if (state.activeTab === "shop") {
+      container.innerHTML = `<div class="item-title">PokéMart</div>
+        <div class="cards-list">
+          <div class="item-card">
+            <div><div class="item-title">🔴 Pack de 5 Pokéballs</div><div class="item-desc">Aumenta tus reservas para capturas.</div></div>
+            <button id="buy-balls-5">60 monedas</button>
+          </div>
+          <div class="item-card">
+            <div><div class="item-title">💖 Curar Equipo Completo</div><div class="item-desc">Restaura todos los PS al 100% al instante.</div></div>
+            <button id="buy-heal">30 monedas</button>
+          </div>
+          <div class="item-card">
+            <div><div class="item-title">⭐ Caramelo Raro (+1 Nivel Líder)</div><div class="item-desc">Sube de nivel a tu Pokémon activo y recalcula estadísticas.</div></div>
+            <button id="buy-candy">100 monedas</button>
+          </div>
+        </div>`;
+
+      document.getElementById("buy-balls-5").addEventListener("click", () => {
+        if (state.coins < 60) return pushLog("⚠️ Monedas insuficientes.");
+        state.coins -= 60; state.balls += 5;
+        pushLog("🔴 Compraste 5 Pokéballs.");
+        saveGame(); renderAll();
+      });
+      document.getElementById("buy-heal").addEventListener("click", () => {
+        if (state.coins < 30) return pushLog("⚠️ Monedas insuficientes.");
+        state.coins -= 30;
+        state.team.forEach(p => p.hp = p.stats.maxHp);
+        pushLog("💖 Todo tu equipo ha recuperado sus PS.");
+        saveGame(); renderAll();
+      });
+      document.getElementById("buy-candy").addEventListener("click", () => {
+        if (state.coins < 100) return pushLog("⚠️ Monedas insuficientes.");
+        state.coins -= 100;
+        const p = getActivePokemon();
+        gainXp(p, p.nextXp - p.xp);
+        saveGame(); renderAll();
+      });
+    } else {
+      container.innerHTML = `<div class="item-title">Instalación Android (PWA) y Actualizaciones</div>
+        <div class="hint">Versión actual: <strong>${APP_VERSION}</strong> (Build ${BUILD_ID}). Para instalar como app nativa en Android desde el navegador, ábrela en una URL <strong>HTTPS</strong> real (por ejemplo GitHub Pages, Netlify o Vercel) y toca <strong>Instalar</strong> o el menú <strong>⋮ → Añadir a pantalla de inicio</strong>.</div>
+        <div class="row-actions">
+          <button id="open-install-modal-btn" class="btn-install">📲 Asistente de Instalación</button>
+          <button id="sim-update-btn" class="btn-update">🔄 Probar Aviso de Actualización</button>
+          <button id="reset-save-btn">🗑️ Reiniciar Partida</button>
+        </div>`;
+
+      document.getElementById("open-install-modal-btn").addEventListener("click", openInstallModal);
+      document.getElementById("sim-update-btn").addEventListener("click", () => {
+        state.updateAvailable = true;
+        document.getElementById("update-banner").classList.add("show");
+        pushLog("🔄 Se detectó una actualización disponible. Pulsa ACTUALIZAR AHORA.");
+      });
+      document.getElementById("reset-save-btn").addEventListener("click", () => {
+        localStorage.removeItem(STORAGE_KEY);
+        state = defaultState();
+        spawnEnemy();
+        pushLog("🗑️ Partida reiniciada.");
+        renderAll();
+      });
+    }
+  }
+
+  function renderLog() {
+    const box = document.getElementById("combat-log");
+    box.innerHTML = logs.map(line => `<div>${line}</div>`).join("");
+  }
+
+  function openModal(html) {
+    const box = document.getElementById("modal-box");
+    box.innerHTML = html;
+    document.getElementById("modal-backdrop").classList.add("open");
+    const closeBtn = box.querySelector("[data-close-modal]");
+    if (closeBtn) closeBtn.addEventListener("click", closeModal);
+  }
+
+  function closeModal() {
+    document.getElementById("modal-backdrop").classList.remove("open");
+  }
+
+  function openPokemonModal(p) {
+    openModal(`
+      <div class="modal-head">
+        <strong>${p.name}${p.shiny ? " ✨" : ""} · Nv. ${p.level}</strong>
+        <button data-close-modal>✕</button>
+      </div>
+      <div class="hint">Tipo: <strong>${p.type}</strong> · Naturaleza: <strong>${p.nature}</strong> · Habilidad: <strong>${p.ability.name}</strong> (${p.ability.desc})</div>
+      <div class="stats-grid">
+        <div class="stat-cell">PS Máx<strong>${p.stats.maxHp}</strong></div>
+        <div class="stat-cell">Ataque Fís.<strong>${p.stats.atk}</strong></div>
+        <div class="stat-cell">Defensa Fís.<strong>${p.stats.def}</strong></div>
+        <div class="stat-cell">At. Especial<strong>${p.stats.spatk}</strong></div>
+        <div class="stat-cell">Def. Especial<strong>${p.stats.spdef}</strong></div>
+        <div class="stat-cell">Velocidad<strong>${p.stats.spd}</strong></div>
+      </div>
+    `);
+  }
+
+  function openInstallModal() {
+    const isBlob = window.location.protocol === "blob:";
+    openModal(`
+      <div class="modal-head">
+        <strong>📲 Instalar PokéGotchi DX en Android</strong>
+        <button data-close-modal>✕</button>
+      </div>
+      ${isBlob ? `<div class="hint" style="color:#fbbf24;">⚠️ Estás en una vista previa temporal (<code>blob:</code>). En este tipo de enlace Android no instala PWAs ni abre nuevas pestañas con la URL <code>blob:</code>. Aloja los archivos en un servidor HTTPS (GitHub Pages, Netlify o Vercel) y abre la URL <code>https://...</code> en Chrome Android.</div>` : ""}
+      <div class="hint">
+        1. Abre la URL <strong>https://</strong> en <strong>Google Chrome</strong> para Android.<br/>
+        2. Toca el botón <strong>📲 INSTALAR</strong> o el menú <strong>⋮ (tres puntos) → Instalar aplicación / Añadir a pantalla de inicio</strong>.<br/>
+        3. Cuando publiquemos mejoras, el banner <strong>🔄 ACTUALIZAR AHORA</strong> aplicará la nueva versión.
+      </div>
+      <div class="row-actions">
+        <button id="modal-trigger-install" class="btn-install">Instalar ahora</button>
+        <button id="modal-trigger-update" class="btn-update">🔄 ACTUALIZAR AHORA</button>
+      </div>
+    `);
+    document.getElementById("modal-trigger-install").addEventListener("click", triggerInstall);
+    document.getElementById("modal-trigger-update").addEventListener("click", triggerUpdate);
+  }
+
+  async function triggerInstall() {
+    if (state.deferredPrompt) {
+      try {
+        state.deferredPrompt.prompt();
+        await state.deferredPrompt.userChoice;
+        state.deferredPrompt = null;
+      } catch (_) {}
+      closeModal();
+      return;
+    }
+    if (window.location.protocol === "blob:") {
+      openInstallModal();
+      return;
+    }
+    pushLog("📲 Si no sale el cuadro automático, abre el menú ⋮ de Chrome y pulsa 'Instalar aplicación'.");
+    openInstallModal();
+  }
+
+  async function triggerUpdate() {
+    try {
+      if ("serviceWorker" in navigator) {
+        const regs = await navigator.serviceWorker.getRegistrations();
+        for (const r of regs) {
+          if (r.waiting) r.waiting.postMessage({ type: "SKIP_WAITING" });
+          await r.update();
+        }
+      }
+      if ("caches" in window) {
+        const keys = await caches.keys();
+        await Promise.all(keys.map(k => caches.delete(k)));
+      }
+    } catch (_) {}
+    window.location.reload();
+  }
+
+  function renderAll() {
+    renderHud();
+    renderArena();
+    renderTab();
+    renderLog();
+  }
+
+  function setupPwa() {
+    try {
+      const manifest = {
+        name: "PokéGotchi DX",
+        short_name: "PokéGotchi DX",
+        start_url: "./",
+        scope: "./",
+        display: "standalone",
+        background_color: "#070b14",
+        theme_color: "#10b981",
+        icons: [
+          {
+            src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='42' fill='%2310b981'/%3E%3Ccircle cx='96' cy='96' r='54' fill='%23070b14'/%3E%3Ccircle cx='96' cy='96' r='22' fill='%23f8fafc'/%3E%3C/svg%3E",
+            sizes: "192x192",
+            type: "image/svg+xml",
+            purpose: "any"
+          }
+        ]
+      };
+      const blob = new Blob([JSON.stringify(manifest)], { type: "application/manifest+json" });
+      const link = document.getElementById("pwa-manifest");
+      if (link && window.location.protocol !== "blob:") {
+        link.href = URL.createObjectURL(blob);
+      }
+    } catch (_) {}
+
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      state.deferredPrompt = e;
+      pushLog("📲 ¡App lista para instalarse en tu dispositivo!");
+    });
+
+    if ("serviceWorker" in navigator && (window.location.protocol === "https:" || window.location.hostname === "localhost")) {
+      navigator.serviceWorker.register("./sw.js").then(reg => {
+        if (reg.waiting) {
+          state.updateAvailable = true;
+          document.getElementById("update-banner").classList.add("show");
+        }
+        reg.addEventListener("updatefound", () => {
+          const nw = reg.installing;
+          if (!nw) return;
+          nw.addEventListener("statechange", () => {
+            if (nw.state === "installed" && navigator.serviceWorker.controller) {
+              state.updateAvailable = true;
+              document.getElementById("update-banner").classList.add("show");
+            }
+          });
+        });
+      }).catch(() => {});
+    }
+  }
+
+  function init() {
+    loadGame();
+    if (!state.enemy) spawnEnemy();
+    setupPwa();
+
+    document.getElementById("mode-toggle").addEventListener("click", () => {
+      state.autoBattle = !state.autoBattle;
+      saveGame();
+      renderHud();
+      renderArena();
+    });
+
+    document.getElementById("install-btn").addEventListener("click", triggerInstall);
+    document.getElementById("banner-update-btn").addEventListener("click", triggerUpdate);
+    document.getElementById("inspect-active-btn").addEventListener("click", () => openPokemonModal(getActivePokemon()));
+
+    document.querySelectorAll(".speed-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".speed-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        state.speed = Number(btn.dataset.speed) || 1;
+        restartLoop();
+      });
+    });
+
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        state.activeTab = btn.dataset.tab;
+        renderTab();
+      });
+    });
+
+    document.getElementById("modal-backdrop").addEventListener("click", (e) => {
+      if (e.target.id === "modal-backdrop") closeModal();
+    });
+
+    pushLog(`🚀 PokéGotchi DX ${APP_VERSION} iniciado. Auto-Batalla activa.`);
+    renderAll();
+    restartLoop();
+  }
+
+  let combatTimer = null;
+  function restartLoop() {
+    if (combatTimer) clearInterval(combatTimer);
+    const intervalMs = Math.max(450, Math.round(1400 / (state.speed || 1)));
+    combatTimer = setInterval(tickCombat, intervalMs);
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init);
+  } else {
+    init();
+  }
+})();
+</script>
+</body>
+</html>
